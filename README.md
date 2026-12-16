@@ -1,6 +1,6 @@
-# Terraform Modules and Policy Guardrails
+# Reusable Terraform Modules with Policy-as-Code Guardrails
 
-[![Terraform Modules and Policy Guardrails](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
+[![Reusable Terraform Modules with Policy-as-Code Guardrails](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
 
 [View SVG](docs/diagrams/architecture.svg) · [Download PNG](docs/diagrams/architecture.png) · [Edit in draw.io](docs/diagrams/architecture.drawio)
 
