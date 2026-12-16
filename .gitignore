@@ -7,3 +7,4 @@
 *.tfplan
 crash.log
 handler.zip
+/plan.json

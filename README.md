@@ -10,7 +10,7 @@ Teams need reusable network definitions and a way to reject an unsafe change bef
 
 ## What Was Built
 
-Terraform module → Pinned consumer → Pull request checks → Terraform plan. The diagram follows the implementation and verification sequence.
+The original pull-request checks evaluated a plan generated with a mock provider. Later, the operator generated and reviewed a plan with AWS credentials. The two plans provide different evidence.
 
 **Terraform source.** Review the [network module](terraform/modules/network/main.tf), the [local consumer](terraform/examples/sandbox/main.tf), and the [consumer pinned to a public commit](terraform/examples/pinned-consumer/main.tf). Set `account_id` to your sandbox account. The example uses two private subnets in Ohio and a security group with a CIDR-limited SSH rule.
 
@@ -31,7 +31,7 @@ Define a module and a separate consumer for a disposable network. Pin the consum
 
 ### Step 2 — Implement the control
 
-Submit an intentionally noncompliant fixture to the PR check. Correct the fixture and retain the original and corrected results.
+Run the [OPA policy tests](policy/network_test.rego) to compare a permitted configuration with rejected inputs. The [policy](policy/network.rego) checks proposed network resources for required tags and rejects public SSH on standalone ingress rules. Run it against the plan before approval. A direct Terraform apply does not run OPA automatically.
 
 ### Step 3 — Verify the outcome
 
@@ -39,10 +39,23 @@ Generate a plan using the intended deployment role. Compare the planned scope wi
 
 ## Verification Command
 
-Run in an initialized Terraform consumer directory. Validation checks configuration syntax and consistency; inspect the OPA result and EC2 response separately.
+From the repository root, run the policy tests with OPA 1.x, then initialize and validate the local Terraform example. These checks require no AWS session. The original lab ran the policy in a pull-request workflow; this portfolio copy supplies the policy and tests for local use.
 
 ```bash
-terraform validate
+opa test policy -v
+terraform -chdir=terraform/examples/sandbox init -backend=false
+terraform -chdir=terraform/examples/sandbox validate
+```
+
+To check an authorized sandbox plan, set `TF_VAR_account_id` to the intended sandbox account. From the repository root, run the following Bash commands with Terraform, AWS credentials and OPA available. The Bash block stops if the plan fails and checks the JSON stream directly with OPA. A denial or a command failure returns a nonzero exit code. The saved Terraform plan can contain sensitive values. Keep it private.
+
+```bash
+(
+  set -e -o pipefail
+  terraform -chdir=terraform/examples/sandbox plan -out=review.tfplan
+  terraform -chdir=terraform/examples/sandbox show -json review.tfplan |
+    opa eval --fail-defined --stdin-input -d policy 'data.network.deny[_]'
+)
 ```
 
 ## Proof It Works
