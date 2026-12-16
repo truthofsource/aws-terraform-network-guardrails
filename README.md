@@ -12,7 +12,7 @@ Teams need reusable network definitions and a way to reject an unsafe change bef
 
 Terraform module → Pinned consumer → Pull request checks → Terraform plan. The diagram follows the implementation and verification sequence.
 
-**Terraform source.** Review the [network module](terraform/modules/network/main.tf) and the [local consumer](terraform/examples/sandbox/main.tf). Set `account_id` to your sandbox account. The example uses two private subnets in Ohio and a security group with a CIDR-limited SSH rule.
+**Terraform source.** Review the [network module](terraform/modules/network/main.tf), the [local consumer](terraform/examples/sandbox/main.tf), and the [consumer pinned to a public commit](terraform/examples/pinned-consumer/main.tf). Set `account_id` to your sandbox account. The example uses two private subnets in Ohio and a security group with a CIDR-limited SSH rule.
 
 ## Tools Used and What They Do
 
