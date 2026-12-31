@@ -1,12 +1,12 @@
-# Reusable Terraform Modules with Policy-as-Code Guardrails
+# Reusable Terraform Modules with OPA Policy-as-Code Guardrails
 
-[![Reusable Terraform Modules with Policy-as-Code Guardrails](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
+[![Reusable Terraform Modules with OPA Policy-as-Code Guardrails](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
 
 [View SVG](docs/diagrams/architecture.svg) · [Download PNG](docs/diagrams/architecture.png) · [Edit in draw.io](docs/diagrams/architecture.drawio)
 
 ## The Business Problem
 
-Teams need reusable network definitions and a way to reject an unsafe change before it reaches EC2.
+Teams reuse the same network module across AWS environments. A missing owner tag makes it hard to trace a resource, and a single unrestricted rule can expose SSH to the internet. Open Policy Agent (OPA) checks the Terraform plan for both problems before review.
 
 ## What Was Built
 
@@ -20,7 +20,8 @@ The original pull-request checks evaluated a plan generated with a mock provider
 | --- | --- |
 | Terraform module | Define reviewed network defaults. |
 | Pinned consumer | Select the reviewed revision. |
-| Pull request checks | Exercise policy controls. |
+| Open Policy Agent (OPA) | Evaluate the Terraform plan and report violations before approval. |
+| Rego | Define the required tags and SSH restrictions. The nine tests cover allowed and rejected inputs. |
 | Terraform plan | Inspect the proposed resources. |
 
 ## Step by Step
@@ -29,7 +30,7 @@ The original pull-request checks evaluated a plan generated with a mock provider
 
 Define a module and a separate consumer for a disposable network. Pin the consumer to a reviewed revision so an upstream edit cannot silently change it.
 
-### Step 2 — Implement the control
+### Step 2 — Check the Terraform plan with OPA
 
 Run the [OPA policy tests](policy/network_test.rego) to compare a permitted configuration with rejected inputs. The [policy](policy/network.rego) checks proposed network resources for required tags and rejects public SSH on standalone ingress rules. Run it against the plan before approval. A direct Terraform apply does not run OPA automatically.
 
@@ -39,7 +40,7 @@ Generate a plan using the intended deployment role. Compare the planned scope wi
 
 ## Verification Command
 
-From the repository root, run the policy tests with OPA 1.x, then initialize and validate the local Terraform example. These checks require no AWS session. The original lab ran the policy in a pull-request workflow; this portfolio copy supplies the policy and tests for local use.
+From the repository root, run the policy tests with OPA 1.x, then initialize and validate the local Terraform example. These checks require no AWS session. The original pull-request workflow evaluated a mock plan. This repository provides the policy and tests for local use.
 
 ```bash
 opa test policy -v
